@@ -661,9 +661,13 @@ tbody tr:hover {
     <div class="metric-card">
       <div class="metric-top">
         <span class="metric-label">Total Capital Pool</span>
-        <span class="metric-badge">Master</span>
+        <button class="btn btn-secondary btn-sm" id="btnEditPool" style="padding: 2px 8px; font-size: 11px;">✏️ Edit</button>
       </div>
-      <div class="metric-value" id="valTotalPool">₹0.00</div>
+      <div class="metric-value" id="valTotalPool" style="cursor: pointer;" title="Click to edit total pool">₹0.00</div>
+      <div id="inlinePoolEditBox" style="display: none; margin-top: 8px; gap: 8px; align-items: center;">
+        <input id="quickPoolInput" type="number" step="100" min="0" style="padding: 6px 10px; font-size: 16px; font-family: var(--font-mono); width: 140px;">
+        <button class="btn btn-primary btn-sm" id="btnQuickPoolSave" style="padding: 6px 12px;">Save</button>
+      </div>
       <div class="metric-sub">Configured Total Portfolio</div>
     </div>
 
@@ -1122,6 +1126,44 @@ function render() {
 }
 
 function bindEvents() {
+  // Quick Pool Edit on Metric Card
+  const openQuickPoolEdit = () => {
+    const valEl = document.getElementById("valTotalPool");
+    const editBox = document.getElementById("inlinePoolEditBox");
+    const input = document.getElementById("quickPoolInput");
+    input.value = state.pool;
+    valEl.style.display = "none";
+    editBox.style.display = "flex";
+    input.focus();
+    input.select();
+  };
+
+  const closeQuickPoolEdit = () => {
+    const valEl = document.getElementById("valTotalPool");
+    const editBox = document.getElementById("inlinePoolEditBox");
+    valEl.style.display = "block";
+    editBox.style.display = "none";
+  };
+
+  const saveQuickPoolEdit = () => {
+    const input = document.getElementById("quickPoolInput");
+    const newPool = Number(input.value || 0);
+    if (newPool >= 0) {
+      state.pool = newPool;
+      save();
+      showToast("Updated total capital pool", 'success');
+    }
+    closeQuickPoolEdit();
+  };
+
+  document.getElementById("btnEditPool").addEventListener("click", openQuickPoolEdit);
+  document.getElementById("valTotalPool").addEventListener("click", openQuickPoolEdit);
+  document.getElementById("btnQuickPoolSave").addEventListener("click", saveQuickPoolEdit);
+  document.getElementById("quickPoolInput").addEventListener("keydown", e => {
+    if (e.key === "Enter") saveQuickPoolEdit();
+    if (e.key === "Escape") closeQuickPoolEdit();
+  });
+
   // Tab Switching
   document.querySelectorAll(".tab-btn").forEach(btn => btn.addEventListener("click", () => {
     document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
