@@ -1039,17 +1039,27 @@ function render() {
   document.getElementById("inputPool").value = state.pool;
   document.getElementById("inputReserve").value = state.reserve;
 
-  const blocked = state.ipos.reduce((a, x) => a + Number(x.amount || 0), 0);
+  // Financial Pool Calculations:
+  // 1. Blocked: Only Pending IPO applications block current capital
+  const blocked = state.ipos
+    .filter(x => x.status === "Pending")
+    .reduce((a, x) => a + Number(x.amount || 0), 0);
+
+  // 2. Debited: Total debited amount for Allotted IPOs
   const debited = state.ipos.reduce((a, x) => a + Number(x.debited || 0), 0);
+
+  // 3. Refunds: Total expected refunds for Not Allotted IPOs
   const refunds = state.ipos.reduce((a, x) => a + Number(x.refund || 0), 0);
-  const available = Math.max(0, state.pool - blocked - state.reserve);
+
+  // 4. Available Pool: Free liquidity = Pool - Blocked - Debited - Reserve + Refunds
+  const available = Math.max(0, state.pool - blocked - debited - state.reserve + refunds);
   const blockedPct = state.pool > 0 ? ((blocked / state.pool) * 100).toFixed(1) : 0;
 
   document.getElementById("valTotalPool").textContent = fmtMoney(state.pool);
   document.getElementById("valBlocked").textContent = fmtMoney(blocked);
   document.getElementById("valAvailable").textContent = fmtMoney(available);
   document.getElementById("valRefunds").textContent = fmtMoney(refunds);
-  document.getElementById("lblBlockedPct").textContent = `${blockedPct}% Blocked`;
+  document.getElementById("lblBlockedPct").textContent = `${blockedPct}% Pending`;
   document.getElementById("lblDebited").textContent = `Debited: ${fmtMoney(debited)}`;
 
   // Select dropdown options
@@ -1062,11 +1072,11 @@ function render() {
   
   document.getElementById("tbAllocations").innerHTML = getPans().map(name => {
     const rows = state.ipos.filter(x => x.pan === name);
-    const applied = rows.reduce((a, x) => a + Number(x.amount || 0), 0);
+    const applied = rows.filter(x => x.status === "Pending").reduce((a, x) => a + Number(x.amount || 0), 0);
     const d = rows.reduce((a, x) => a + Number(x.debited || 0), 0);
     const r = rows.reduce((a, x) => a + Number(x.refund || 0), 0);
-    const avail = perPan - applied;
-    const exp = perPan ? applied / perPan : 0;
+    const avail = perPan - applied - d + r;
+    const exp = perPan ? (applied + d) / perPan : 0;
     const status = avail <= 0 ? "FULL" : exp >= .75 ? "HIGH" : exp >= .5 ? "MEDIUM" : "AVAILABLE";
     const cls = status.toLowerCase();
     const avatarLetter = name.charAt(0).toUpperCase();
