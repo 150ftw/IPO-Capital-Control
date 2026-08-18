@@ -626,15 +626,42 @@ select.status-select-inline:hover {
   to { opacity: 1; transform: translateY(0); }
 }
 
+/* Avatar and Inputs Flex Fix */
+.avatar {
+  flex-shrink: 0;
+}
+
+.pan-edit-input {
+  min-width: 140px;
+  width: 100%;
+  padding: 6px 10px;
+  font-size: 13.5px;
+}
+
+.table-container {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  width: 100%;
+}
+
+/* Ensure tables maintain crisp layout and never compress text or buttons */
+#tab-allocations table { min-width: 720px; }
+#tab-ledger table { min-width: 780px; }
+#tab-accounts table { min-width: 460px; }
+
 @media (max-width: 1024px) {
   .metrics-grid { grid-template-columns: repeat(2, 1fr); }
 }
 
 @media (max-width: 640px) {
-  .app-container { padding: 16px 12px; }
-  .navbar { flex-direction: column; align-items: flex-start; }
+  .app-container { padding: 12px 10px; }
+  .card-panel { padding: 16px 14px; margin-bottom: 16px; border-radius: var(--radius-md); }
+  .navbar { flex-direction: column; align-items: flex-start; gap: 14px; padding: 14px 16px; }
+  .nav-actions { width: 100%; justify-content: flex-start; gap: 8px; }
   .metrics-grid { grid-template-columns: 1fr; }
-  .nav-actions { width: 100%; justify-content: flex-start; }
+  .search-input { min-width: 100%; width: 100%; }
+  .filter-bar { width: 100%; }
+  th, td { padding: 10px 12px; font-size: 12.5px; }
 
   /* Mobile Navigation Tabs Optimization */
   .tabs-header {
