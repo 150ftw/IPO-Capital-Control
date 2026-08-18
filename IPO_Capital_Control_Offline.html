@@ -653,6 +653,9 @@ select.status-select-inline:hover {
   .metrics-grid { grid-template-columns: repeat(2, 1fr); }
 }
 
+.tab-txt-short { display: none; }
+.tab-txt-full { display: inline; }
+
 @media (max-width: 640px) {
   .app-container { padding: 12px 10px; }
   .card-panel { padding: 16px 14px; margin-bottom: 16px; border-radius: var(--radius-md); }
@@ -663,42 +666,44 @@ select.status-select-inline:hover {
   .filter-bar { width: 100%; }
   th, td { padding: 10px 12px; font-size: 12.5px; }
 
-  /* Mobile Navigation Tabs Optimization */
+  /* Responsive Mobile 4-Segmented Tab Bar */
+  .tab-txt-full { display: none; }
+  .tab-txt-short { display: inline; }
+
   .tabs-header {
-    display: flex;
-    overflow-x: auto;
-    overflow-y: hidden;
-    flex-wrap: nowrap;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
-    padding-bottom: 6px;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+    padding: 5px;
     margin-bottom: 20px;
     position: sticky;
     top: 8px;
     z-index: 100;
-    background: rgba(9, 13, 22, 0.92);
+    background: rgba(11, 15, 25, 0.95);
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
-    padding: 6px;
-    border-radius: var(--radius-md);
-    border: 1px solid var(--border);
-  }
-
-  .tabs-header::-webkit-scrollbar {
-    display: none;
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--border-strong);
+    box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+    overflow: hidden;
   }
 
   .tab-btn {
-    flex-shrink: 0;
-    white-space: nowrap;
-    padding: 8px 14px;
-    font-size: 13px;
-    border-radius: var(--radius-sm);
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 8px 2px;
+    font-size: 11px;
+    font-weight: 600;
+    border-radius: var(--radius-md);
+    gap: 3px;
+    width: 100%;
+    text-align: center;
   }
 
   .tab-btn svg {
-    width: 15px;
-    height: 15px;
+    width: 16px;
+    height: 16px;
   }
 }
 </style>
@@ -788,19 +793,23 @@ select.status-select-inline:hover {
   <nav class="tabs-header">
     <button class="tab-btn active" data-tab="tab-allocations">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg>
-      PAN Allocations
+      <span class="tab-txt-full">PAN Allocations</span>
+      <span class="tab-txt-short">Allocations</span>
     </button>
     <button class="tab-btn" data-tab="tab-ledger">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
-      IPO Ledger
+      <span class="tab-txt-full">IPO Ledger</span>
+      <span class="tab-txt-short">Ledger</span>
     </button>
     <button class="tab-btn" data-tab="tab-accounts">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-      Accounts Setup
+      <span class="tab-txt-full">Accounts Setup</span>
+      <span class="tab-txt-short">Accounts</span>
     </button>
     <button class="tab-btn" data-tab="tab-add">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
-      New Application
+      <span class="tab-txt-full">New Application</span>
+      <span class="tab-txt-short">Add IPO</span>
     </button>
   </nav>
 
