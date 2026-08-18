@@ -635,6 +635,44 @@ select.status-select-inline:hover {
   .navbar { flex-direction: column; align-items: flex-start; }
   .metrics-grid { grid-template-columns: 1fr; }
   .nav-actions { width: 100%; justify-content: flex-start; }
+
+  /* Mobile Navigation Tabs Optimization */
+  .tabs-header {
+    display: flex;
+    overflow-x: auto;
+    overflow-y: hidden;
+    flex-wrap: nowrap;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 6px;
+    margin-bottom: 20px;
+    position: sticky;
+    top: 8px;
+    z-index: 100;
+    background: rgba(9, 13, 22, 0.92);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    padding: 6px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border);
+  }
+
+  .tabs-header::-webkit-scrollbar {
+    display: none;
+  }
+
+  .tab-btn {
+    flex-shrink: 0;
+    white-space: nowrap;
+    padding: 8px 14px;
+    font-size: 13px;
+    border-radius: var(--radius-sm);
+  }
+
+  .tab-btn svg {
+    width: 15px;
+    height: 15px;
+  }
 }
 </style>
 </head>
