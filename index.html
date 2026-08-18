@@ -509,6 +509,48 @@ tbody tr:hover {
   font-weight: 500;
 }
 
+select.status-select-inline {
+  padding: 5px 10px;
+  font-size: 11.5px;
+  font-weight: 600;
+  border-radius: 99px;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  text-align: center;
+  width: auto;
+  min-width: 110px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 8px center;
+  padding-right: 22px;
+  transition: all 0.2s ease;
+}
+
+select.status-select-inline:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+}
+
+.inline-amount-input {
+  width: 105px;
+  padding: 4px 8px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
+  background: rgba(9, 13, 22, 0.5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  transition: all 0.2s ease;
+}
+
+.inline-amount-input:focus {
+  border-color: var(--primary);
+  background: rgba(9, 13, 22, 0.9);
+  box-shadow: 0 0 0 2px var(--primary-glow);
+}
+
 /* Filter Controls */
 .filter-bar {
   display: flex;
@@ -1066,13 +1108,59 @@ function render() {
       <td>${esc(x.pan)}</td>
       <td class="mono">${fmtMoney(x.amount)}</td>
       <td><span class="badge-status ${pc}">${esc(x.priority)}</span></td>
-      <td><span class="badge-status ${sc}">${esc(x.status)}</span></td>
-      <td class="mono">${fmtMoney(x.debited)}</td>
-      <td class="mono" style="color: var(--purple)">${fmtMoney(x.refund)}</td>
+      <td>
+        <select class="status-select-inline badge-status ${sc}" data-i="${realIdx}" title="Click to change allotment status">
+          <option value="Pending" ${x.status === "Pending" ? "selected" : ""}>⏳ Pending</option>
+          <option value="Allotted" ${x.status === "Allotted" ? "selected" : ""}>🎉 Allotted</option>
+          <option value="Not Allotted" ${x.status === "Not Allotted" ? "selected" : ""}>❌ Not Allotted</option>
+        </select>
+      </td>
+      <td class="mono">
+        <input class="inline-amount-input" data-i="${realIdx}" data-field="debited" type="number" step="100" min="0" value="${x.debited}">
+      </td>
+      <td class="mono">
+        <input class="inline-amount-input" data-i="${realIdx}" data-field="refund" type="number" step="100" min="0" value="${x.refund}" style="color: var(--purple)">
+      </td>
       <td style="color: var(--text-tertiary); font-size: 12.5px;">${esc(x.notes || '-')}</td>
       <td><button class="btn btn-danger btn-sm btn-delete-ipo" data-i="${realIdx}">Delete</button></td>
     </tr>`;
   }).join("") : `<tr><td colspan="9" style="text-align:center; padding: 28px; color: var(--text-tertiary);">No applications found.</td></tr>`;
+
+  // Attach interactive handlers for status selection
+  document.querySelectorAll(".status-select-inline").forEach(sel => sel.addEventListener("change", () => {
+    const idx = Number(sel.dataset.i);
+    const item = state.ipos[idx];
+    if (!item) return;
+    const newStatus = sel.value;
+    item.status = newStatus;
+    
+    // Automatically calculate debits & refunds on allotment state change!
+    if (newStatus === "Allotted") {
+      item.debited = Number(item.amount || 0);
+      item.refund = 0;
+      showToast(`Set ${item.name} to Allotted (${fmtMoney(item.debited)} debited)`, 'success');
+    } else if (newStatus === "Not Allotted") {
+      item.refund = Number(item.amount || 0);
+      item.debited = 0;
+      showToast(`Set ${item.name} to Not Allotted (${fmtMoney(item.refund)} refund)`, 'info');
+    } else {
+      item.debited = 0;
+      item.refund = 0;
+      showToast(`Set ${item.name} to Pending`, 'info');
+    }
+    save();
+  }));
+
+  // Attach handlers for inline custom debited/refund amount changes
+  document.querySelectorAll(".inline-amount-input").forEach(inp => inp.addEventListener("change", () => {
+    const idx = Number(inp.dataset.i);
+    const field = inp.dataset.field;
+    const item = state.ipos[idx];
+    if (!item) return;
+    item[field] = Number(inp.value || 0);
+    save();
+    showToast(`Updated ${field} amount for ${item.name}`, 'success');
+  }));
 
   document.querySelectorAll(".btn-delete-ipo").forEach(b => b.addEventListener("click", () => {
     const idx = Number(b.dataset.i);
