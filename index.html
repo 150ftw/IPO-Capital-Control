@@ -1,0 +1,1270 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IPO Capital Control Dashboard - Firebase Firestore Sync</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg-dark: #070a12;
+  --bg-gradient: radial-gradient(circle at 15% 15%, rgba(30, 27, 75, 0.5) 0%, transparent 45%),
+                 radial-gradient(circle at 85% 20%, rgba(15, 23, 42, 0.8) 0%, transparent 50%),
+                 radial-gradient(circle at 50% 90%, rgba(20, 30, 55, 0.6) 0%, transparent 60%);
+  --card: rgba(18, 24, 38, 0.75);
+  --card-hover: rgba(28, 36, 56, 0.85);
+  --card-border: rgba(255, 255, 255, 0.08);
+  --card-border-glow: rgba(59, 130, 246, 0.3);
+  --text-main: #f8fafc;
+  --text-muted: #94a3b8;
+  --text-sub: #64748b;
+  --accent-blue: #3b82f6;
+  --accent-indigo: #6366f1;
+  --accent-glow: rgba(59, 130, 246, 0.2);
+  --good: #10b981;
+  --good-bg: rgba(16, 185, 129, 0.12);
+  --good-border: rgba(16, 185, 129, 0.3);
+  --warn: #f59e0b;
+  --warn-bg: rgba(245, 158, 11, 0.12);
+  --warn-border: rgba(245, 158, 11, 0.3);
+  --bad: #ef4444;
+  --bad-bg: rgba(239, 68, 68, 0.12);
+  --bad-border: rgba(239, 68, 68, 0.3);
+  --purple: #a855f7;
+  --purple-bg: rgba(168, 85, 247, 0.12);
+  --mono-font: 'JetBrains Mono', monospace;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background-color: var(--bg-dark);
+  background-image: var(--bg-gradient);
+  background-attachment: fixed;
+  color: var(--text-main);
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  min-height: 100vh;
+  padding-bottom: 60px;
+  -webkit-font-smoothing: antialiased;
+}
+
+.wrap {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 32px 24px;
+}
+
+/* Header & Top Action Bar */
+.top-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  margin-bottom: 32px;
+  flex-wrap: wrap;
+  background: var(--card);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--card-border);
+  border-radius: 20px;
+  padding: 20px 24px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+}
+
+.brand-section {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.brand-logo {
+  width: 48px;
+  height: 48px;
+  background: linear-gradient(135deg, #3b82f6 0%, #6366f1 100%);
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 20px rgba(59, 130, 246, 0.4);
+  font-weight: 800;
+  font-size: 22px;
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+h1 {
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  background: linear-gradient(180deg, #ffffff 0%, #cbd5e1 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 12px;
+  border-radius: 99px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.status-badge.firebase-online {
+  color: #a7f3d0;
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.3);
+}
+
+.status-badge.firebase-offline {
+  color: #fde68a;
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.3);
+}
+
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  box-shadow: 0 0 8px currentColor;
+  animation: pulse 2s infinite;
+}
+
+.firebase-online .status-dot { background: #10b981; }
+.firebase-offline .status-dot { background: #f59e0b; }
+
+@keyframes pulse {
+  0% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.4; transform: scale(0.85); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+.actions-group {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+button {
+  border: 0;
+  border-radius: 12px;
+  padding: 10px 18px;
+  background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+  color: white;
+  font-weight: 600;
+  font-size: 13.5px;
+  cursor: pointer;
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.3);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(37, 99, 235, 0.45);
+  background: linear-gradient(135deg, #60a5fa 0%, #2563eb 100%);
+}
+
+button.secondary {
+  background: rgba(255, 255, 255, 0.06);
+  color: #e2e8f0;
+  border: 1px solid var(--card-border);
+  box-shadow: none;
+}
+
+button.secondary:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+button.danger {
+  background: rgba(239, 68, 68, 0.12);
+  color: #fca5a5;
+  border: 1px solid rgba(239, 68, 68, 0.25);
+  box-shadow: none;
+}
+
+button.danger:hover {
+  background: rgba(239, 68, 68, 0.22);
+  color: #fee2e2;
+  border-color: rgba(239, 68, 68, 0.4);
+}
+
+/* Stat Cards Grid */
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 18px;
+  margin-bottom: 28px;
+}
+
+.stat-card {
+  background: var(--card);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--card-border);
+  border-radius: 18px;
+  padding: 22px;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  position: relative;
+  overflow: hidden;
+}
+
+.stat-card::after {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0; height: 2px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.15), transparent);
+}
+
+.stat-card:hover {
+  border-color: var(--card-border-glow);
+  transform: translateY(-3px);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+}
+
+.stat-card.good-card {
+  border-left: 4px solid var(--good);
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.05) 0%, var(--card) 100%);
+}
+
+.stat-card.warn-card {
+  border-left: 4px solid var(--warn);
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.05) 0%, var(--card) 100%);
+}
+
+.stat-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.stat-label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.stat-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.05);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+}
+
+.stat-value {
+  font-size: 28px;
+  font-weight: 800;
+  margin-top: 10px;
+  font-family: var(--mono-font);
+  letter-spacing: -0.03em;
+}
+
+.stat-subtext {
+  font-size: 12px;
+  color: var(--text-sub);
+  margin-top: 6px;
+}
+
+/* Sections & Panels */
+.section {
+  margin-top: 28px;
+}
+
+.panel {
+  background: var(--card);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--card-border);
+  border-radius: 20px;
+  padding: 26px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+}
+
+.panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.panel h2 {
+  font-size: 19px;
+  font-weight: 700;
+  color: #f1f5f9;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  letter-spacing: -0.01em;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 18px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+}
+
+.field label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+}
+
+input, select {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--card-border);
+  border-radius: 12px;
+  background: rgba(10, 15, 28, 0.7);
+  color: var(--text-main);
+  font-family: inherit;
+  font-size: 14px;
+  transition: all 0.2s ease;
+}
+
+input:focus, select:focus {
+  outline: none;
+  border-color: var(--accent-blue);
+  box-shadow: 0 0 0 3px var(--accent-glow);
+  background: rgba(10, 15, 28, 0.95);
+}
+
+select option {
+  background: #111827;
+  color: white;
+}
+
+/* Tables Styling */
+.table-wrap {
+  overflow-x: auto;
+  border-radius: 14px;
+  border: 1px solid var(--card-border);
+  background: rgba(10, 15, 28, 0.4);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  text-align: left;
+}
+
+th {
+  padding: 14px 16px;
+  color: var(--text-muted);
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  background: rgba(15, 23, 42, 0.6);
+  border-bottom: 1px solid var(--card-border);
+}
+
+td {
+  padding: 14px 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  vertical-align: middle;
+}
+
+tr:last-child td {
+  border-bottom: none;
+}
+
+tbody tr:hover {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.pan-user-cell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.avatar-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+  color: white;
+  font-weight: 700;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 99px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+.badge.available { background: var(--good-bg); color: #34d399; border: 1px solid var(--good-border); }
+.badge.medium { background: var(--warn-bg); color: #fbbf24; border: 1px solid var(--warn-border); }
+.badge.high { background: var(--bad-bg); color: #f87171; border: 1px solid var(--bad-border); }
+.badge.full { background: rgba(148, 163, 184, 0.12); color: #94a3b8; border: 1px solid rgba(148, 163, 184, 0.25); }
+.badge.allotted { background: var(--good-bg); color: #34d399; border: 1px solid var(--good-border); }
+.badge.notallotted { background: var(--bad-bg); color: #f87171; border: 1px solid var(--bad-border); }
+.badge.pending { background: var(--warn-bg); color: #fbbf24; border: 1px solid var(--warn-border); }
+
+.progress-container {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.progress-track {
+  height: 7px;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 99px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #3b82f6 0%, #60a5fa 100%);
+  border-radius: 99px;
+  transition: width 0.4s ease;
+}
+
+.progress-fill.warn { background: linear-gradient(90deg, #f59e0b 0%, #fbbf24 100%); }
+.progress-fill.bad { background: linear-gradient(90deg, #ef4444 0%, #f87171 100%); }
+
+.amount-mono {
+  font-family: var(--mono-font);
+  font-weight: 600;
+}
+
+/* Modal Window Styling */
+.modal-overlay {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(4, 7, 15, 0.85);
+  backdrop-filter: blur(12px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2000;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+  padding: 20px;
+}
+
+.modal-overlay.active {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.modal-card {
+  background: #0f172a;
+  border: 1px solid var(--card-border-glow);
+  border-radius: 24px;
+  width: 100%;
+  max-width: 600px;
+  padding: 28px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+  transform: translateY(20px);
+  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.modal-overlay.active .modal-card {
+  transform: translateY(0);
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.modal-title {
+  font-size: 20px;
+  font-weight: 800;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.close-btn {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  font-size: 24px;
+  cursor: pointer;
+  padding: 4px;
+  box-shadow: none;
+}
+
+.close-btn:hover {
+  color: #fff;
+  background: none;
+  transform: none;
+}
+
+.help-box {
+  background: rgba(59, 130, 246, 0.08);
+  border: 1px solid rgba(59, 130, 246, 0.25);
+  border-radius: 12px;
+  padding: 14px;
+  font-size: 13px;
+  color: #93c5fd;
+  line-height: 1.5;
+  margin-bottom: 20px;
+}
+
+/* Toast Notifications */
+#toast-container {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  z-index: 3000;
+}
+
+.toast {
+  background: rgba(15, 23, 42, 0.95);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--card-border-glow);
+  color: white;
+  padding: 12px 20px;
+  border-radius: 12px;
+  font-size: 13.5px;
+  font-weight: 500;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  animation: slideUp 0.3s ease-out;
+}
+
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.search-box {
+  max-width: 280px;
+}
+
+.mono-small {
+  font-family: var(--mono-font);
+  font-size: 12px;
+  color: var(--text-sub);
+}
+
+@media (max-width: 1024px) {
+  .stat-grid { grid-template-columns: repeat(2, 1fr); }
+}
+
+@media (max-width: 640px) {
+  .wrap { padding: 18px 12px; }
+  .top-header { flex-direction: column; align-items: flex-start; }
+  .stat-grid { grid-template-columns: 1fr; }
+  .actions-group { width: 100%; justify-content: flex-start; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <!-- Top Navigation Header -->
+  <div class="top-header">
+    <div class="brand-section">
+      <div class="brand-logo">₹</div>
+      <div>
+        <h1>IPO Capital Control</h1>
+        <div id="firebaseStatusBadge" class="status-badge firebase-offline">
+          <span class="status-dot"></span> <span id="statusText">Local Storage Mode</span>
+        </div>
+      </div>
+    </div>
+    <div class="actions-group">
+      <button class="secondary" id="openFirebaseModalBtn">🔥 Firebase Setup</button>
+      <button class="secondary" id="cloudPushBtn">☁️ Push Data to Firebase</button>
+      <button id="exportBtn">⚡ Export JSON</button>
+      <button class="secondary" id="importBtn">📥 Import JSON</button>
+      <button class="secondary" onclick="window.print()">🖨️ Print Report</button>
+      <button class="danger" id="resetBtn">🔄 Reset All</button>
+      <input id="fileInput" type="file" accept=".json" hidden>
+    </div>
+  </div>
+
+  <!-- Key Financial Stat Cards -->
+  <div class="stat-grid">
+    <div class="stat-card">
+      <div class="stat-header">
+        <span class="stat-label">Total IPO Pool</span>
+        <div class="stat-icon">💰</div>
+      </div>
+      <div class="stat-value" id="totalPool">₹0</div>
+      <div class="stat-subtext">Configured Master Capital</div>
+    </div>
+
+    <div class="stat-card warn-card">
+      <div class="stat-header">
+        <span class="stat-label">Currently Blocked</span>
+        <div class="stat-icon">🔒</div>
+      </div>
+      <div class="stat-value warn" id="blocked">₹0</div>
+      <div class="stat-subtext" id="blockedPercent">0% of total pool</div>
+    </div>
+
+    <div class="stat-card good-card">
+      <div class="stat-header">
+        <span class="stat-label">Available to Apply</span>
+        <div class="stat-icon">✨</div>
+      </div>
+      <div class="stat-value good" id="available">₹0</div>
+      <div class="stat-subtext">Free Liquidity (excl. buffer)</div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-header">
+        <span class="stat-label">Expected Refunds</span>
+        <div class="stat-icon">🔄</div>
+      </div>
+      <div class="stat-value" id="refunds" style="color: var(--purple)">₹0</div>
+      <div class="stat-subtext" id="debitedSubtext">Debited: ₹0.00</div>
+    </div>
+  </div>
+
+  <!-- Master Configuration Panel -->
+  <div class="section">
+    <div class="panel">
+      <h2>⚙️ Pool & Account Configuration</h2>
+      <div class="form-grid" style="margin-top: 14px;">
+        <div class="field">
+          <label>Total IPO Pool (₹)</label>
+          <input id="poolInput" type="number" min="0" step="100">
+        </div>
+        <div class="field">
+          <label>Reserve / Safety Buffer (₹)</label>
+          <input id="reserveInput" type="number" min="0" step="100">
+        </div>
+        <div class="field">
+          <label>Add New PAN / Account Holder</label>
+          <input id="newPanInput" placeholder="e.g. Rahul Sharma">
+        </div>
+      </div>
+      <div style="margin-top: 18px;" class="actions-group">
+        <button id="addPanBtn">+ Add PAN Holder</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAN Manager Table -->
+  <div class="section">
+    <div class="panel">
+      <div class="panel-header">
+        <h2>👤 PAN / Account Holders List</h2>
+        <span class="mono-small" id="panCountBadge">0 Accounts Configured</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>PAN / Account Holder</th>
+              <th>Linked Applications</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="panManagerBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAN Exposure Matrix -->
+  <div class="section">
+    <div class="panel">
+      <div class="panel-header">
+        <h2>📊 PAN Capital Allocation Matrix</h2>
+        <span class="mono-small">Equal Target Budget Per PAN</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>PAN Holder</th>
+              <th>Target Pool</th>
+              <th>Applied</th>
+              <th>Debited</th>
+              <th>Refunds</th>
+              <th>Available</th>
+              <th>Exposure</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="panBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add IPO Form -->
+  <div class="section">
+    <div class="panel">
+      <h2>📝 Add New IPO Application</h2>
+      <div class="form-grid" style="margin-top: 16px;">
+        <div class="field">
+          <label>IPO Name</label>
+          <input id="ipoName" placeholder="e.g. Milky Mist Ltd">
+        </div>
+        <div class="field">
+          <label>PAN Account Holder</label>
+          <select id="ipoPan"></select>
+        </div>
+        <div class="field">
+          <label>Application Amount (₹)</label>
+          <input id="ipoAmount" type="number" min="0" step="100" placeholder="15000">
+        </div>
+        <div class="field">
+          <label>Priority</label>
+          <select id="ipoPriority">
+            <option value="HIGH">🔥 HIGH</option>
+            <option value="MEDIUM" selected>⚡ MEDIUM</option>
+            <option value="LOW">🔹 LOW</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Initial Status</label>
+          <select id="ipoStatus">
+            <option value="Pending">⏳ Pending</option>
+            <option value="Allotted">🎉 Allotted</option>
+            <option value="Not Allotted">❌ Not Allotted</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Amount Debited (₹)</label>
+          <input id="ipoDebited" type="number" min="0" step="100" value="0">
+        </div>
+        <div class="field">
+          <label>Expected Refund (₹)</label>
+          <input id="ipoRefund" type="number" min="0" step="100" value="0">
+        </div>
+        <div class="field">
+          <label>Notes / Remarks</label>
+          <input id="ipoNotes" placeholder="Optional notes (e.g., Retail / HNI lot)">
+        </div>
+      </div>
+      <div style="margin-top: 20px;">
+        <button id="addIpoBtn">+ Submit IPO Application</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- IPO Applications Ledger -->
+  <div class="section">
+    <div class="panel">
+      <div class="panel-header">
+        <h2>📋 IPO Applications Ledger</h2>
+        <div class="search-box">
+          <input id="searchInput" placeholder="🔍 Search IPO name or PAN..." style="padding: 8px 12px; font-size: 13px;">
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>IPO Name</th>
+              <th>PAN Holder</th>
+              <th>Amount</th>
+              <th>Priority</th>
+              <th>Status</th>
+              <th>Debited</th>
+              <th>Refund</th>
+              <th>Notes</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="ipoBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Firebase Config Modal -->
+<div id="firebaseModal" class="modal-overlay">
+  <div class="modal-card">
+    <div class="modal-header">
+      <div class="modal-title">🔥 Firebase Firestore Database Setup</div>
+      <button class="close-btn" id="closeFirebaseModalBtn">&times;</button>
+    </div>
+    
+    <div class="help-box">
+      <strong>💡 How to Connect Your Firebase Database:</strong><br>
+      1. Go to <a href="https://console.firebase.google.com/" target="_blank" style="color: #60a5fa;">console.firebase.google.com</a> and create a project.<br>
+      2. Enable <strong>Firestore Database</strong> in test mode.<br>
+      3. Under <i>Project Settings -> Web App</i>, copy your Firebase SDK config values below.
+    </div>
+
+    <div class="form-grid" style="grid-template-columns: 1fr; gap: 14px;">
+      <div class="field">
+        <label>API Key (apiKey)*</label>
+        <input id="fbApiKey" placeholder="e.g. AIzaSyB...">
+      </div>
+      <div class="field">
+        <label>Project ID (projectId)*</label>
+        <input id="fbProjectId" placeholder="e.g. ipo-capital-control-123">
+      </div>
+      <div class="field">
+        <label>Auth Domain (authDomain)</label>
+        <input id="fbAuthDomain" placeholder="e.g. ipo-capital.firebaseapp.com">
+      </div>
+      <div class="field">
+        <label>App ID (appId)*</label>
+        <input id="fbAppId" placeholder="e.g. 1:123456789:web:abcdef">
+      </div>
+    </div>
+
+    <div style="margin-top: 24px;" class="actions-group">
+      <button id="saveFirebaseBtn">🔥 Save & Connect Firestore</button>
+      <button class="danger" id="disconnectFirebaseBtn">Disconnect Firebase</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast-container"></div>
+
+<script type="module">
+import { 
+  initFirebase, 
+  loadSavedFirebaseConfig, 
+  saveFirebaseConfig, 
+  removeFirebaseConfig, 
+  subscribeToFirebaseState, 
+  pushStateToFirebase, 
+  isFirebaseReady 
+} from './src/firebase.js';
+
+const KEY = "ipo-capital-dashboard-v1";
+const defaultState = {
+  pool: 115000,
+  reserve: 5000,
+  pans: ["Abhinav", "Vanshit", "Ishika", "Jyoti", "Piyush", "Yash"],
+  ipos: []
+};
+
+let state = loadLocal();
+let isRemoteUpdating = false;
+
+function showToast(message, type = 'info') {
+  const container = document.getElementById('toast-container');
+  const toast = document.createElement('div');
+  toast.className = 'toast';
+  toast.innerHTML = `<span>${type === 'success' ? '✅' : type === 'error' ? '⚠️' : 'ℹ️'}</span> ${esc(message)}`;
+  container.appendChild(toast);
+  setTimeout(() => {
+    toast.style.opacity = '0';
+    toast.style.transform = 'translateY(10px)';
+    setTimeout(() => toast.remove(), 300);
+  }, 3000);
+}
+
+function loadLocal() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY));
+    if (!saved) return structuredClone(defaultState);
+    if (!Array.isArray(saved.pans) || !saved.pans.length) saved.pans = structuredClone(defaultState.pans);
+    delete saved.panCount;
+    return saved;
+  } catch(e) {
+    return structuredClone(defaultState);
+  }
+}
+
+function saveLocal() {
+  localStorage.setItem(KEY, JSON.stringify(state));
+}
+
+async function save() {
+  saveLocal();
+  render();
+  
+  if (isFirebaseReady() && !isRemoteUpdating) {
+    try {
+      await pushStateToFirebase(state);
+    } catch (err) {
+      console.error("Firebase Sync Error:", err);
+      showToast("Cloud sync error: " + err.message, 'error');
+    }
+  }
+}
+
+function money(n) {
+  return "₹" + Number(n || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+}
+
+function panNames() {
+  return state.pans.filter(n => String(n || "").trim());
+}
+
+function updateStatusBadge(connected) {
+  const badge = document.getElementById("firebaseStatusBadge");
+  const statusText = document.getElementById("statusText");
+  if (connected) {
+    badge.className = "status-badge firebase-online";
+    statusText.textContent = "🔥 Firestore Live Sync Active";
+  } else {
+    badge.className = "status-badge firebase-offline";
+    statusText.textContent = "🟡 Local Mode (Click to setup Firebase)";
+  }
+}
+
+function render() {
+  document.getElementById("poolInput").value = state.pool;
+  document.getElementById("reserveInput").value = state.reserve;
+  
+  const blocked = state.ipos.reduce((a, x) => a + Number(x.amount || 0), 0);
+  const debited = state.ipos.reduce((a, x) => a + Number(x.debited || 0), 0);
+  const refunds = state.ipos.reduce((a, x) => a + Number(x.refund || 0), 0);
+  const available = Math.max(0, state.pool - blocked - state.reserve);
+
+  document.getElementById("totalPool").textContent = money(state.pool);
+  document.getElementById("blocked").textContent = money(blocked);
+  document.getElementById("available").textContent = money(available);
+  document.getElementById("refunds").textContent = money(refunds);
+  
+  const blockedPct = state.pool > 0 ? ((blocked / state.pool) * 100).toFixed(1) : 0;
+  document.getElementById("blockedPercent").textContent = `${blockedPct}% of pool blocked`;
+  document.getElementById("debitedSubtext").textContent = `Debited: ${money(debited)}`;
+  document.getElementById("panCountBadge").textContent = `${panNames().length} Accounts Configured`;
+
+  const sel = document.getElementById("ipoPan");
+  sel.innerHTML = panNames().map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join("");
+
+  // Render PAN Manager
+  document.getElementById("panManagerBody").innerHTML = panNames().map((name, i) => {
+    const linkedCount = state.ipos.filter(x => x.pan === name).length;
+    const initial = name.charAt(0).toUpperCase();
+    return `
+      <tr>
+        <td style="width: 50px;">${i + 1}</td>
+        <td>
+          <div class="pan-user-cell">
+            <div class="avatar-icon">${initial}</div>
+            <input class="pan-name-input" data-i="${i}" value="${esc(name)}">
+          </div>
+        </td>
+        <td><span class="mono-small">${linkedCount} IPO Applications</span></td>
+        <td><button class="danger remove-pan" data-i="${i}" style="padding: 6px 12px; font-size: 12px;">Remove</button></td>
+      </tr>`;
+  }).join("");
+
+  document.querySelectorAll(".pan-name-input").forEach(inp => inp.addEventListener("change", () => {
+    const i = Number(inp.dataset.i), old = state.pans[i], next = inp.value.trim();
+    if (!next) { inp.value = old; return; }
+    if (state.pans.some((n, j) => j !== i && n.toLowerCase() === next.toLowerCase())) {
+      showToast("That PAN/account name already exists.", 'error');
+      inp.value = old;
+      return;
+    }
+    state.ipos.forEach(x => { if (x.pan === old) x.pan = next; });
+    state.pans[i] = next;
+    save();
+    showToast(`Updated account name to ${next}`, 'success');
+  }));
+
+  document.querySelectorAll(".remove-pan").forEach(btn => btn.addEventListener("click", () => {
+    const i = Number(btn.dataset.i), name = state.pans[i];
+    if (state.ipos.some(x => x.pan === name)) {
+      showToast("Delete/reassign applications before removing this PAN.", 'error');
+      return;
+    }
+    if (state.pans.length <= 1) {
+      showToast("At least one PAN account is required.", 'error');
+      return;
+    }
+    state.pans.splice(i, 1);
+    save();
+    showToast(`Removed account ${name}`, 'info');
+  }));
+
+  // Render PAN Allocation Table
+  const perPan = state.pool / Math.max(1, state.pans.length);
+  document.getElementById("panBody").innerHTML = panNames().map(name => {
+    const rows = state.ipos.filter(x => x.pan === name);
+    const applied = rows.reduce((a, x) => a + Number(x.amount || 0), 0);
+    const d = rows.reduce((a, x) => a + Number(x.debited || 0), 0);
+    const r = rows.reduce((a, x) => a + Number(x.refund || 0), 0);
+    const avail = perPan - applied;
+    const exp = perPan ? applied / perPan : 0;
+    const status = avail <= 0 ? "FULL" : exp >= .75 ? "HIGH" : exp >= .5 ? "MEDIUM" : "AVAILABLE";
+    const cls = status === "FULL" ? "full" : status === "HIGH" ? "high" : status === "MEDIUM" ? "medium" : "available";
+    const progressClass = exp >= 0.9 ? 'bad' : exp >= 0.6 ? 'warn' : '';
+    const initial = name.charAt(0).toUpperCase();
+
+    return `<tr>
+      <td>
+        <div class="pan-user-cell">
+          <div class="avatar-icon">${initial}</div>
+          <strong>${esc(name)}</strong>
+        </div>
+      </td>
+      <td class="amount-mono">${money(perPan)}</td>
+      <td class="amount-mono">${money(applied)}</td>
+      <td class="amount-mono">${money(d)}</td>
+      <td class="amount-mono" style="color: var(--purple)">${money(r)}</td>
+      <td class="amount-mono ${avail < 0 ? "bad" : "good"}">${money(avail)}</td>
+      <td style="min-width: 140px;">
+        <div class="progress-container">
+          <div class="progress-track">
+            <div class="progress-fill ${progressClass}" style="width: ${Math.min(100, Math.max(0, exp * 100))}%"></div>
+          </div>
+          <span class="mono-small">${(exp * 100).toFixed(1)}% used</span>
+        </div>
+      </td>
+      <td><span class="badge ${cls.toLowerCase()}">${status}</span></td>
+    </tr>`;
+  }).join("");
+
+  // Render Applications Ledger
+  const searchQuery = (document.getElementById("searchInput")?.value || "").toLowerCase();
+  const filteredIpos = state.ipos.filter(x => 
+    x.name.toLowerCase().includes(searchQuery) || x.pan.toLowerCase().includes(searchQuery)
+  );
+
+  document.getElementById("ipoBody").innerHTML = filteredIpos.length ? filteredIpos.map((x, i) => {
+    const pc = x.priority === "HIGH" ? "high" : x.priority === "MEDIUM" ? "medium" : "available";
+    const sc = x.status === "Allotted" ? "allotted" : x.status === "Not Allotted" ? "notallotted" : "pending";
+    const realIndex = state.ipos.indexOf(x);
+    return `<tr>
+      <td><strong>${esc(x.name)}</strong></td>
+      <td>${esc(x.pan)}</td>
+      <td class="amount-mono">${money(x.amount)}</td>
+      <td><span class="badge ${pc}">${esc(x.priority)}</span></td>
+      <td><span class="badge ${sc}">${esc(x.status)}</span></td>
+      <td class="amount-mono">${money(x.debited)}</td>
+      <td class="amount-mono" style="color: var(--purple)">${money(x.refund)}</td>
+      <td style="color: var(--text-muted); font-size: 13px;">${esc(x.notes || '-')}</td>
+      <td><button class="danger delete" data-i="${realIndex}" style="padding: 6px 12px; font-size: 12px;">Delete</button></td>
+    </tr>`;
+  }).join("") : `<tr><td colspan="9" class="mono-small" style="text-align: center; padding: 32px;">No IPO applications match your view.</td></tr>`;
+
+  document.querySelectorAll(".delete").forEach(b => b.addEventListener("click", () => {
+    const idx = Number(b.dataset.i);
+    const removedName = state.ipos[idx]?.name;
+    state.ipos.splice(idx, 1);
+    save();
+    showToast(`Deleted application for ${removedName || 'IPO'}`, 'info');
+  }));
+}
+
+function bind() {
+  document.getElementById("poolInput").addEventListener("input", e => { state.pool = Number(e.target.value || 0); save(); });
+  document.getElementById("reserveInput").addEventListener("input", e => { state.reserve = Number(e.target.value || 0); save(); });
+  
+  document.getElementById("addPanBtn").addEventListener("click", () => {
+    const input = document.getElementById("newPanInput"), name = input.value.trim();
+    if (!name) { showToast("Enter a PAN/account holder name.", 'error'); return; }
+    if (state.pans.some(n => n.toLowerCase() === name.toLowerCase())) {
+      showToast("That PAN/account name already exists.", 'error');
+      return;
+    }
+    state.pans.push(name);
+    input.value = "";
+    save();
+    showToast(`Added new PAN holder: ${name}`, 'success');
+  });
+
+  document.getElementById("addIpoBtn").addEventListener("click", () => {
+    const name = document.getElementById("ipoName").value.trim();
+    const amount = Number(document.getElementById("ipoAmount").value || 0);
+    if (!name || amount <= 0) { showToast("Enter a valid IPO name and amount.", 'error'); return; }
+    
+    state.ipos.push({
+      name,
+      pan: document.getElementById("ipoPan").value,
+      amount,
+      priority: document.getElementById("ipoPriority").value,
+      status: document.getElementById("ipoStatus").value,
+      debited: Number(document.getElementById("ipoDebited").value || 0),
+      refund: Number(document.getElementById("ipoRefund").value || 0),
+      notes: document.getElementById("ipoNotes").value.trim()
+    });
+    
+    ["ipoName", "ipoAmount", "ipoDebited", "ipoRefund", "ipoNotes"].forEach(id => {
+      document.getElementById(id).value = id === "ipoDebited" || id === "ipoRefund" ? "0" : "";
+    });
+    save();
+    showToast(`Added IPO Application: ${name}`, 'success');
+  });
+
+  document.getElementById("exportBtn").addEventListener("click", () => {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `ipo-capital-data-${new Date().toISOString().slice(0,10)}.json`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+    showToast("Exported JSON backup file", 'success');
+  });
+
+  document.getElementById("importBtn").addEventListener("click", () => document.getElementById("fileInput").click());
+  document.getElementById("fileInput").addEventListener("change", e => {
+    const f = e.target.files[0]; if (!f) return;
+    const r = new FileReader();
+    r.onload = () => {
+      try {
+        state = JSON.parse(r.result);
+        save();
+        showToast("Data imported successfully!", 'success');
+      } catch (x) {
+        showToast("Invalid JSON data file.", 'error');
+      }
+    };
+    r.readAsText(f);
+  });
+
+  document.getElementById("resetBtn").addEventListener("click", () => {
+    if (confirm("Reset the dashboard and remove all saved IPO applications?")) {
+      state = structuredClone(defaultState);
+      save();
+      showToast("Dashboard reset to defaults", 'info');
+    }
+  });
+
+  document.getElementById("searchInput").addEventListener("input", render);
+
+  // Firebase Setup Modal Listeners
+  const modal = document.getElementById("firebaseModal");
+  const openModal = () => {
+    const savedConfig = loadSavedFirebaseConfig();
+    if (savedConfig) {
+      document.getElementById("fbApiKey").value = savedConfig.apiKey || "";
+      document.getElementById("fbProjectId").value = savedConfig.projectId || "";
+      document.getElementById("fbAuthDomain").value = savedConfig.authDomain || "";
+      document.getElementById("fbAppId").value = savedConfig.appId || "";
+    }
+    modal.classList.add("active");
+  };
+  const closeModal = () => modal.classList.remove("active");
+
+  document.getElementById("openFirebaseModalBtn").addEventListener("click", openModal);
+  document.getElementById("firebaseStatusBadge").addEventListener("click", openModal);
+  document.getElementById("closeFirebaseModalBtn").addEventListener("click", closeModal);
+
+  document.getElementById("saveFirebaseBtn").addEventListener("click", async () => {
+    const config = {
+      apiKey: document.getElementById("fbApiKey").value.trim(),
+      projectId: document.getElementById("fbProjectId").value.trim(),
+      authDomain: document.getElementById("fbAuthDomain").value.trim(),
+      appId: document.getElementById("fbAppId").value.trim()
+    };
+
+    const res = initFirebase(config);
+    if (res.success) {
+      saveFirebaseConfig(config);
+      updateStatusBadge(true);
+      closeModal();
+      showToast("Connected to Firebase Firestore!", 'success');
+      setupFirebaseRealtime();
+      await pushStateToFirebase(state);
+    } else {
+      showToast("Firebase connection failed: " + res.error, 'error');
+    }
+  });
+
+  document.getElementById("disconnectFirebaseBtn").addEventListener("click", () => {
+    removeFirebaseConfig();
+    updateStatusBadge(false);
+    closeModal();
+    showToast("Disconnected from Firebase", 'info');
+  });
+
+  document.getElementById("cloudPushBtn").addEventListener("click", async () => {
+    if (!isFirebaseReady()) {
+      openModal();
+      showToast("Please configure Firebase first", 'error');
+      return;
+    }
+    try {
+      await pushStateToFirebase(state);
+      showToast("Pushed local data to Firebase Firestore!", 'success');
+    } catch (e) {
+      showToast("Push failed: " + e.message, 'error');
+    }
+  });
+}
+
+function setupFirebaseRealtime() {
+  if (!isFirebaseReady()) return;
+  subscribeToFirebaseState(async (remoteState) => {
+    if (remoteState) {
+      isRemoteUpdating = true;
+      state = remoteState;
+      saveLocal();
+      render();
+      isRemoteUpdating = false;
+    } else {
+      // If Firestore document doesn't exist yet, auto-push initial state
+      try {
+        await pushStateToFirebase(state);
+        showToast("Auto-initialized Firestore database", 'success');
+      } catch (err) {
+        console.error("Auto-init Firestore error:", err);
+      }
+    }
+  }, (err) => {
+    console.error("Firestore sync error:", err);
+    updateStatusBadge(false);
+  });
+}
+
+// Auto init Firebase if saved config exists
+const savedConfig = loadSavedFirebaseConfig();
+if (savedConfig) {
+  const res = initFirebase(savedConfig);
+  if (res.success) {
+    updateStatusBadge(true);
+    setupFirebaseRealtime();
+  }
+}
+
+bind();
+render();
+</script>
+</body>
+</html>
